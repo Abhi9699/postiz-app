@@ -1,4 +1,4 @@
-// Modified by PrimusPost, 2026-08-15: accept customer and redirectUrl query params in connect URL. See NOTICE.md.
+// Modified by PrimusPost, 2026-08-15: accept customer and redirectUrl query params in connect URL. 2026-12-21: DELETE /media/:id erases a file physically (§A #90). See NOTICE.md.
 import {
   BadRequestException,
   Body,
@@ -281,6 +281,17 @@ export class PublicIntegrationsController {
         createdAt: p.createdAt,
       })),
     };
+  }
+
+  // Account erasure: removes the stored file and its row, not the soft delete
+  // the media library uses. Idempotent, so the caller can retry until it holds.
+  @Delete('/media/:id')
+  eraseMedia(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    Sentry.metrics.count('public_api-request', 1);
+    return this._mediaService.eraseMedia(org.id, id);
   }
 
   @Get('/media/:id/status')

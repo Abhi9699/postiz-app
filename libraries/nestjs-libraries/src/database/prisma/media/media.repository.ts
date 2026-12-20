@@ -1,3 +1,4 @@
+// Modified by PrimusPost, 2026-12-21: read and hard-delete a media row for physical erasure (§A #90). See NOTICE.md.
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/save.media.information.dto';
@@ -80,6 +81,29 @@ export class MediaRepository {
     return this._media.model.media.findUnique({
       where: {
         id,
+      },
+    });
+  }
+
+  // Soft-deleted rows included: the library hides them, their bytes remain
+  getMediaForErasure(org: string, id: string) {
+    return this._media.model.media.findFirst({
+      where: {
+        id,
+        organizationId: org,
+      },
+      select: {
+        path: true,
+        thumbnail: true,
+      },
+    });
+  }
+
+  eraseMedia(org: string, id: string) {
+    return this._media.model.media.deleteMany({
+      where: {
+        id,
+        organizationId: org,
       },
     });
   }

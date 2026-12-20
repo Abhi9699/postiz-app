@@ -1,4 +1,6 @@
+// Modified by PrimusPost, 2026-12-21: physical media erasure for account deletion (§A #90). See NOTICE.md.
 import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
+import { eraseMediaPhysically } from '@gitroom/nestjs-libraries/database/prisma/media/media.erasure';
 import { MediaRepository } from '@gitroom/nestjs-libraries/database/prisma/media/media.repository';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { generationError } from '@gitroom/nestjs-libraries/openai/generation.error';
@@ -96,6 +98,11 @@ export class MediaService {
 
   async deleteMedia(org: string, id: string) {
     return this._mediaRepository.deleteMedia(org, id);
+  }
+
+  // The bytes and the row, where deleteMedia only hides the file
+  eraseMedia(org: string, id: string) {
+    return eraseMediaPhysically(this.storage, this._mediaRepository, org, id);
   }
 
   getMediaById(id: string) {

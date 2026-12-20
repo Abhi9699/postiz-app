@@ -1,8 +1,9 @@
-// Modified by PrimusPost, 2026-08-15: transparent token envelope encryption client extension. See NOTICE.md.
+// Modified by PrimusPost, 2026-08-15: transparent token envelope encryption client extension. 2026-12-21: fail at start when upstream's encryption layer is also on. See NOTICE.md.
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import {
   ENCRYPTED_INTEGRATION_FIELDS,
+  assertSingleEncryptionLayer,
   decryptToken,
   encryptToken,
 } from './token-encryption';
@@ -139,6 +140,8 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       ],
     });
 
+    // fail at start, not on the first token read
+    assertSingleEncryptionLayer();
     this.encrypted = buildEncryptedClient(this);
   }
 

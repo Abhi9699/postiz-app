@@ -1,4 +1,4 @@
-// Modified by PrimusPost, 2026-08-15: token envelope encryption via Google Cloud KMS and AES-256-GCM. See NOTICE.md.
+// Modified by PrimusPost, 2026-08-15: token envelope encryption via Google Cloud KMS and AES-256-GCM. 2026-12-21: refuse to run alongside upstream's ENCRYPTION_PROVIDER layer. See NOTICE.md.
 /**
  * PrimusPost fork — encryption at rest for social OAuth tokens.
  *
@@ -132,6 +132,23 @@ async function getKmsClient(): Promise<KmsClient> {
   return kmsClient;
 }
 
+/**
+ * Upstream v2.26.0 (4ff97adf) added its own token encryption (EncryptionService, switched on
+ * by ENCRYPTION_PROVIDER), and its stored values start with the same `enc:v1:`
+ * prefix as ours. With both on, this layer would take upstream's ciphertext for
+ * its own, skip KMS, and then fail to read it back. So exactly one layer may run:
+ * ours, with ENCRYPTION_PROVIDER unset (upstream's layer is then a passthrough).
+ */
+export function assertSingleEncryptionLayer(): void {
+  if (process.env.ENCRYPTION_PROVIDER) {
+    throw new Error(
+      '[primuspost] ENCRYPTION_PROVIDER must stay unset: social tokens are already ' +
+        'encrypted with Cloud KMS by this fork (POSTIZ_KMS_KEY_NAME), and the two ' +
+        "layers share the 'enc:v1:' prefix."
+    );
+  }
+}
+
 function isEncryptionConfigured(): boolean {
   return Boolean(getKmsKeyName() || process.env.POSTIZ_TOKEN_ENCRYPTION_KEY);
 }
@@ -239,6 +256,7 @@ async function unwrapDek(wrapped: string): Promise<Buffer> {
  * that do not touch the token.
  */
 export async function encryptToken(value: unknown): Promise<unknown> {
+  assertSingleEncryptionLayer();
   if (typeof value !== 'string' || value.length === 0) {
     return value;
   }
@@ -286,6 +304,7 @@ export async function encryptToken(value: unknown): Promise<unknown> {
  * obvious local failure, and could leak ciphertext into third-party logs.
  */
 export async function decryptToken(value: unknown): Promise<unknown> {
+  assertSingleEncryptionLayer();
   if (!isEncrypted(value)) {
     return value;
   }

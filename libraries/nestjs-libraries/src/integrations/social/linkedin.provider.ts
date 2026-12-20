@@ -1,4 +1,4 @@
-// Modified by PrimusPost, 2026-08-15: remove prompt=none and trim scopes to personal member posting. 2026-11-13: first-comment call uses LinkedIn-Version 202601 (202306 is sunset). See NOTICE.md.
+// Modified by PrimusPost, 2026-08-15: remove prompt=none and trim scopes to personal member posting. 2026-11-13: first-comment call uses LinkedIn-Version 202601 (202306 is sunset). 2026-12-21: first-comment call follows LINKEDIN_API_VERSION (202601 sunsets 2027-01-15). See NOTICE.md.
 import {
   AuthTokenDetails,
   PendingCheckResponse,
@@ -821,7 +821,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       {
         method: 'POST',
         headers: {
-        'LinkedIn-Version': '202601',
+          'LinkedIn-Version': LINKEDIN_API_VERSION,
         'X-Restli-Protocol-Version': '2.0.0',
         'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,

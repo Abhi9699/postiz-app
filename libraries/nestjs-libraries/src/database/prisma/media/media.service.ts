@@ -105,6 +105,10 @@ export class MediaService {
     return eraseMediaPhysically(this.storage, this._mediaRepository, org, id);
   }
 
+  getMediaByPath(org: string, path: string) {
+    return this._mediaRepository.getMediaByPath(org, path);
+  }
+
   getMediaById(id: string) {
     return this._mediaRepository.getMediaById(id);
   }

@@ -1,3 +1,4 @@
+// Modified by PrimusPost, 2026-12-24: deleting a channel waits for its posts. See NOTICE.md.
 import dayjs from 'dayjs';
 import {
   Body,
@@ -16,6 +17,7 @@ import { connectBrowser } from '@gitroom/backend/services/auth/auth.middleware';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
+import { deleteChannelWithPosts } from '@gitroom/nestjs-libraries/database/prisma/integrations/channel.deletion';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { Organization, User } from '@prisma/client';
 import { IntegrationFunctionDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.function.dto';
@@ -526,17 +528,12 @@ export class IntegrationsController {
     @GetOrgFromRequest() org: Organization,
     @Body('id') id: string
   ) {
-    const isTherePosts = await this._integrationService.getPostsForChannel(
+    return deleteChannelWithPosts(
+      this._integrationService,
+      this._postService,
       org.id,
       id
     );
-    if (isTherePosts.length) {
-      for (const post of isTherePosts) {
-        this._postService.deletePost(org.id, post.group).catch((err) => {});
-      }
-    }
-
-    return this._integrationService.deleteChannel(org.id, id);
   }
 
   @Get('/plug/list')

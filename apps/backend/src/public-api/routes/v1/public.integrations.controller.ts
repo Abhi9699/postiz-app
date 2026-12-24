@@ -1,4 +1,4 @@
-// Modified by PrimusPost, 2026-08-15: accept customer and redirectUrl query params in connect URL. 2026-12-21: DELETE /media/:id erases a file physically (§A #90). See NOTICE.md.
+// Modified by PrimusPost, 2026-08-15: accept customer and redirectUrl query params in connect URL. 2026-12-21: DELETE /media/:id erases a file physically (§A #90). 2026-12-24: the channel list reports the login state; deleting a channel waits for its posts. See NOTICE.md.
 import {
   BadRequestException,
   Body,
@@ -22,6 +22,8 @@ import { GetIncludeDeletedFromRequest } from '@gitroom/nestjs-libraries/user/inc
 import { GetOAuthUserIdFromRequest } from '@gitroom/nestjs-libraries/user/oauth.user.id.from.request';
 import { Organization } from '@prisma/client';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
+import { deleteChannelWithPosts } from '@gitroom/nestjs-libraries/database/prisma/integrations/channel.deletion';
+import { loginState } from '@gitroom/nestjs-libraries/integrations/login.state';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -346,6 +348,12 @@ export class PublicIntegrationsController {
         profile: integration.profile,
         reconnectSuggested:
           this._integrationService.reconnectSuggested(integration),
+        ...loginState(
+          integration,
+          this._integrationManager.getSocialIntegration(
+            integration.providerIdentifier
+          )
+        ),
         customer: integration.customer
           ? {
               id: integration.customer.id,
@@ -630,17 +638,12 @@ export class PublicIntegrationsController {
     @Param('id') id: string
   ) {
     Sentry.metrics.count('public_api-request', 1);
-    const isTherePosts = await this._integrationService.getPostsForChannel(
+    return deleteChannelWithPosts(
+      this._integrationService,
+      this._postsService,
       org.id,
       id
     );
-    if (isTherePosts.length) {
-      for (const post of isTherePosts) {
-        this._postsService.deletePost(org.id, post.group).catch(() => {});
-      }
-    }
-
-    return this._integrationService.deleteChannel(org.id, id);
   }
 
   @Get('/integration-settings/:id')

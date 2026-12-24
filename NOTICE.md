@@ -5,12 +5,12 @@ This repository contains a modified version of **Postiz** (upstream: https://git
 This modified version is maintained by **PrimusPost**. All modifications made by PrimusPost are licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
 
 ## Base Version
-- **Upstream Base Release:** `v2.30.0` (commit `9b382b32ca609d46f46e326489ec336c73aec74f`)
-- **Previous bases:** `v2.24.0` (`8b84b0dc`, re-based 2026-10-05) and `v2.23.0` (tag `v2.23.0-pp3`). The commits below were re-applied onto `v2.30.0` on 2026-12-21 with `git cherry-pick -x`; the `v2.24.0` SHA, and the original where it differs, are in brackets
+- **Upstream Base Release:** `v2.31.0` (commit `fac8de3eda2c79babfba1e962f0e4730479120e7`), merged on 2026-12-24 in `1c9c5ca3`
+- **Previous bases:** `v2.30.0` (`9b382b32`, re-based 2026-12-21), `v2.24.0` (`8b84b0dc`, re-based 2026-10-05) and `v2.23.0` (tag `v2.23.0-pp3`). The commits below were re-applied onto `v2.30.0` on 2026-12-21 with `git cherry-pick -x`; the `v2.24.0` SHA, and the original where it differs, are in brackets
 
 ## Modifications by PrimusPost
 
-In compliance with AGPL-3.0 §5(a), the following modifications have been made relative to upstream release `v2.30.0`:
+In compliance with AGPL-3.0 §5(a), the following modifications have been made relative to upstream release `v2.31.0`:
 
 | Date | Commit SHA | Description |
 |---|---|---|
@@ -26,6 +26,12 @@ In compliance with AGPL-3.0 §5(a), the following modifications have been made r
 | 2026-12-21 | `565d94fa` | fix(linkedin): first-comment call follows `LINKEDIN_API_VERSION` (202611; 202601 sunsets 2027-01-15) |
 | 2026-12-21 | `311d3676` | fix(security): refuse to run beside upstream's `ENCRYPTION_PROVIDER` layer (both write the `enc:v1:` prefix) |
 | 2026-12-21 | `a1923cd9` | feat(public-api): `DELETE /public/v1/media/:id` erases a stored file and its row physically (§A #90) |
+| 2026-12-24 | `8d00be43` | feat(public-api): the channel list sends `refreshNeeded` and `tokenExpiration` (null for a provider that renews its own login) |
+| 2026-12-24 | `8d00be43` | fix(integrations): deleting a channel waits for its posts to be deleted, and keeps the channel if one fails |
+
+### Notes on the `v2.31.0` merge
+- Upstream `v2.31.0` was merged, not re-applied, so the commits above keep their SHAs.
+- `media.service.ts` was the only conflict: the fork's `eraseMedia` and upstream's `getMediaByPath` are both kept.
 
 ### Notes on the `v2.30.0` re-base
 - `linkedin.provider.ts`: the fork's scopes are kept alongside upstream's `maxConcurrentJob = 8` (upstream `4e55a959`). Upstream already moved every call to `LINKEDIN_API_VERSION = '202611'` (`88505327`) except the comment call, which the fork owns.
